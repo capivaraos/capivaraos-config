@@ -4,7 +4,7 @@
 #   rpm/build-rpm.sh [--rel 45] [--ref HEAD]
 #
 # The source tarball is made with `git archive` from --ref, with the same
-# layout GitHub uses for the release tarball (cos-config-<version>/). Output
+# layout GitHub uses for the release tarball (capivaraos-config-<version>/). Output
 # goes to out/rpm/ (git-ignored). Nothing is signed or published here.
 set -euo pipefail
 
@@ -24,7 +24,7 @@ VERSION="$(sed -n 's/^Version:[[:space:]]*//p' "$SPEC")"
 OUT="$ROOT/out/rpm"
 mkdir -p "$OUT"
 
-git -C "$ROOT" archive --format=tar.gz --prefix="cos-config-$VERSION/" \
+git -C "$ROOT" archive --format=tar.gz --prefix="capivaraos-config-$VERSION/" \
   -o "$OUT/cos-config-$VERSION.tar.gz" "$REF"
 
 podman run --rm -v "$OUT:/out:Z" -v "$SPEC:/cos-config.spec:ro,Z" \

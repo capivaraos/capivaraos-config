@@ -21,7 +21,7 @@ srpm:
 	    exit 1; \
 	fi; \
 	mkdir -p '$(out)'; \
-	git -C '$(top)' archive --format=tar.gz --prefix="cos-config-$$version/" \
+	git -C '$(top)' archive --format=tar.gz --prefix="capivaraos-config-$$version/" \
 	    -o "$(out)/cos-config-$$version.tar.gz" HEAD; \
 	rpmbuild -bs --define '_sourcedir $(out)' --define '_srcrpmdir $(out)' '$(specfile)'
 

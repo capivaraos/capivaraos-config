@@ -5,7 +5,7 @@ Summary:        COS Config Center: get to know and tune your Linux system
 
 # App code is GPLv3; the logo and icons are CapivaraOS trademarks.
 License:        GPL-3.0-or-later AND LicenseRef-CapivaraOS-Trademark
-URL:            https://github.com/capivaraos/cos-config
+URL:            https://github.com/capivaraos/capivaraos-config
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 BuildArch:      noarch
 
@@ -40,7 +40,7 @@ This is the full (native) version, with the privileged helpers and their
 polkit policy.
 
 %prep
-%autosetup -n %{name}-%{version}
+%autosetup -n capivaraos-config-%{version}
 
 %build
 %meson
