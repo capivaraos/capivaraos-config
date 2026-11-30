@@ -38,27 +38,27 @@
   <screenshots>
     <screenshot type="default">
       <caption>Settings grouped by category, with search</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/settings.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/settings.png</image>
     </screenshot>
     <screenshot>
       <caption>Full version settings, included in the CapivaraOS 2.0 desktop editions</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/full-version.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/full-version.png</image>
     </screenshot>
     <screenshot>
       <caption>System information at a glance</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/system.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/system.png</image>
     </screenshot>
     <screenshot>
       <caption>Live dashboard with real-time gauges and charts</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/live.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/live.png</image>
     </screenshot>
     <screenshot>
       <caption>Export a shareable specs card</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/share.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/share.png</image>
     </screenshot>
     <screenshot>
       <caption>A gift from the CapivaraOS project</caption>
-      <image>https://raw.githubusercontent.com/capivaraos/cos-config/main/data/screenshots/capivaraos.png</image>
+      <image>https://raw.githubusercontent.com/capivaraos/capivaraos-config/main/data/screenshots/capivaraos.png</image>
     </screenshot>
   </screenshots>
 
@@ -76,8 +76,8 @@
   </keywords>
 
   <url type="homepage">https://www.capivaraos.org/en/cos-config.html</url>
-  <url type="bugtracker">https://github.com/capivaraos/cos-config/issues</url>
-  <url type="vcs-browser">https://github.com/capivaraos/cos-config</url>
+  <url type="bugtracker">https://github.com/capivaraos/capivaraos-config/issues</url>
+  <url type="vcs-browser">https://github.com/capivaraos/capivaraos-config</url>
 
   <developer id="org.capivaraos">
     <name>CapivaraOS Project</name>

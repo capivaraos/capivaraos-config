@@ -13,7 +13,7 @@ VERSION = "0.12.0"
 # Where the "Try CapivaraOS" buttons point.
 WEBSITE_URL = "https://capivaraos.org"
 DOWNLOAD_URL = "https://sourceforge.net/projects/capivaraos/files/"
-ISSUE_URL = "https://github.com/capivaraos/cos-config/issues"
+ISSUE_URL = "https://github.com/capivaraos/capivaraos-config/issues"
 
 # Privileged helpers (native package only). Overridable for development.
 HELPER_DIR = os.environ.get("COS_CONFIG_HELPER_DIR", "/usr/libexec/cos-config")
