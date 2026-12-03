@@ -1,5 +1,5 @@
 Name:           cos-config
-Version:        0.12.0
+Version:        0.12.1
 Release:        1%{?dist}
 Summary:        COS Config Center: get to know and tune your Linux system
 
@@ -70,6 +70,11 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/org.capivaraos.Config
 %{_datadir}/org.capivaraos.Config/
 
 %changelog
+* Thu Dec 03 2026 CapivaraOS Project <capivaraos-bot@users.noreply.github.com> - 0.12.1-1
+- Multimedia: before turning on RPM Fusion, the page checks the RPM Fusion
+  packages against the RPM Fusion keys; if the check fails, nothing is
+  installed.
+
 * Fri Nov 27 2026 CapivaraOS Project <capivaraos-bot@users.noreply.github.com> - 0.12.0-1
 - Flatpak: the Settings tab lists the settings of the full version, locked.
   On CapivaraOS, a note shows how to switch to the full version.

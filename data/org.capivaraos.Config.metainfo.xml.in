@@ -91,6 +91,11 @@
   </branding>
 
   <releases>
+    <release version="0.12.1" date="2026-12-03">
+      <description>
+        <p>Before it turns on RPM Fusion, the multimedia page checks the RPM Fusion packages against the RPM Fusion keys. If the check fails, nothing is installed.</p>
+      </description>
+    </release>
     <release version="0.12.0" date="2026-11-27">
       <description>
         <p>In the Flatpak, the settings of the full version are listed, locked. On CapivaraOS 2.0 and later, a note shows how to switch to the full version; on other systems, it says that the full version comes with CapivaraOS.</p>
