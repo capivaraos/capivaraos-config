@@ -25,6 +25,8 @@ Requires:       polkit
 Requires:       systemd
 # lspci, for the GPU line of the system information.
 Requires:       pciutils
+# Multimedia: download of the RPM Fusion release packages
+Requires:       curl
 # Optional: pins the compact widget to the desktop where supported.
 Recommends:     gtk4-layer-shell
 

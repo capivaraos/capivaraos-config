@@ -2,7 +2,8 @@
 
 Steps, always run in this order and each skipped when already done:
 
-  rpmfusion  RPM Fusion free + nonfree release packages
+  rpmfusion  RPM Fusion free + nonfree release packages, each checked
+             against its RPM Fusion key before anything is installed
   openh264   Cisco's OpenH264 repository (shipped with Fedora, may be off)
   codecs     full FFmpeg (swap of ffmpeg-free) + GStreamer plugins
   flathub    Flathub system remote, without Fedora's filter
@@ -12,7 +13,9 @@ Checked against Fedora 45 + RPM Fusion: only the FFmpeg swap uses
 other step fails instead of removing packages.
 """
 
+import os
 import subprocess
+import tempfile
 
 from . import common
 
@@ -20,6 +23,21 @@ STEPS = ("rpmfusion", "openh264", "codecs", "flathub")
 NEEDS_RPMFUSION = ("codecs",)
 
 RPMFUSION_URL = "https://mirrors.rpmfusion.org/{kind}/fedora/rpmfusion-{kind}-release-{rel}.noarch.rpm"
+# RPM Fusion signing keys: the fingerprints published at
+# https://rpmfusion.org/keys, the key files from Fedora's distribution-gpg-keys.
+# Check both against a new Fedora release: if RPM Fusion moves to new keys,
+# the step refuses to run until they are updated here.
+RPMFUSION_KINDS = ("free", "nonfree")
+RPMFUSION_FINGERPRINTS = {
+    "free": "e9a491a3de247814e7e067eae06f8ecdd651ff2e",
+    "nonfree": "79bdb88f9bbf73910fd4095b6a2af96194843c65",
+}
+RPMFUSION_KEYS_PACKAGE = "distribution-gpg-keys"
+RPMFUSION_KEY_FILE = ("/usr/share/distribution-gpg-keys/rpmfusion/"
+                      "RPM-GPG-KEY-rpmfusion-{kind}-fedora-2020")
+# Where the helper downloads and checks the packages: root-only, and not
+# taken from TMPDIR.
+RPMFUSION_WORK_PARENT = "/run"
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 OPENH264_REPO = "fedora-cisco-openh264"
 GSTREAMER = (
@@ -65,11 +83,49 @@ def plan(requested, done):
     return [s for s in STEPS if s in requested and s not in done]
 
 
+def rpmfusion_file(kind, release):
+    return f"rpmfusion-{kind}-release-{release}.noarch.rpm"
+
+
+def rpmfusion_description(release):
+    """Shell commands equivalent to enable_rpmfusion(), shown before applying."""
+    lines = [f"sudo dnf install -y {RPMFUSION_KEYS_PACKAGE}",
+             "cd \"$(mktemp -d)\""]
+    for kind in RPMFUSION_KINDS:
+        rpm = rpmfusion_file(kind, release)
+        lines += [
+            f"curl -fL --proto =https -o {rpm} {RPMFUSION_URL.format(kind=kind, rel=release)}",
+            f"rpmkeys --dbpath \"$PWD/{kind}\" --import {RPMFUSION_KEY_FILE.format(kind=kind)}",
+            f"rpmkeys --dbpath \"$PWD/{kind}\" --list"
+            f"   # exactly one line: {RPMFUSION_FINGERPRINTS[kind]} ...",
+            f"rpmkeys --dbpath \"$PWD/{kind}\" -K {rpm}"
+            f"   # {rpm}: digests signatures OK",
+            f"rpm --dbpath \"$PWD/{kind}\" -qp --qf '%{{NAME}} %{{VERSION}} %{{ARCH}}\\n' {rpm}"
+            f"   # rpmfusion-{kind}-release {release} noarch",
+        ]
+    lines.append("sudo dnf install -y "
+                 + " ".join("./" + rpmfusion_file(k, release) for k in RPMFUSION_KINDS))
+    return lines
+
+
+def check_key_list(listing, fingerprint):
+    """`rpmkeys --list` of a keyring must show exactly the key *fingerprint*."""
+    lines = [line for line in listing.splitlines() if line.strip()]
+    return len(lines) == 1 and lines[0].split()[0].lower() == fingerprint.lower()
+
+
+def check_signature_output(output, path):
+    """`rpmkeys -K` must report both digests and signatures OK for *path*."""
+    return output.strip() == f"{path}: digests signatures OK"
+
+
+def check_package_identity(nva, kind, release):
+    """NAME VERSION ARCH of the file must be the release package for *kind*."""
+    return nva.strip() == f"rpmfusion-{kind}-release {release} noarch"
+
+
 def step_commands(step, release, installed):
-    if step == "rpmfusion":
-        return [["dnf", "install", "-y",
-                 RPMFUSION_URL.format(kind="free", rel=release),
-                 RPMFUSION_URL.format(kind="nonfree", rel=release)]]
+    """Commands for the steps other than rpmfusion (see enable_rpmfusion)."""
     if step == "openh264":
         return [["dnf", "config-manager", "setopt", f"{OPENH264_REPO}.enabled=1"]]
     if step == "codecs":
@@ -126,9 +182,69 @@ def describe(steps, installed=is_installed, release="$(rpm -E %fedora)"):
     """Equivalent shell commands for *steps*, shown before applying."""
     lines = []
     for step in steps:
+        if step == "rpmfusion":
+            lines += rpmfusion_description(release)
+            continue
         for argv in step_commands(step, release, installed):
             lines.append("sudo " + " ".join(argv))
     return lines
+
+
+# ---- RPM Fusion (root) -----------------------------------------------------
+def _c_locale(argv):
+    """run_cmd with the C locale, for output that is compared as text."""
+    return common.run_cmd(argv, env={**os.environ, "LC_ALL": "C"})
+
+
+def verify_release(kind, path, release, work, run=_c_locale):
+    """Check the downloaded release package *path* for *kind*: signed by the
+    RPM Fusion key with the pinned fingerprint, checked against a keyring
+    that holds that key only, and named as expected. Raises RuntimeError."""
+    db = os.path.join(work, f"keyring-{kind}")
+    os.mkdir(db, 0o700)
+    fingerprint = RPMFUSION_FINGERPRINTS[kind]
+    run(["rpmkeys", "--dbpath", db, "--import", RPMFUSION_KEY_FILE.format(kind=kind)])
+    if not check_key_list(run(["rpmkeys", "--dbpath", db, "--list"]), fingerprint):
+        raise RuntimeError(f"the RPM Fusion {kind} key is not the expected one ({fingerprint})")
+    try:
+        signed = check_signature_output(run(["rpmkeys", "--dbpath", db, "-K", path]), path)
+    except RuntimeError:  # rpmkeys exits 1 when the check fails
+        signed = False
+    if not signed:
+        raise RuntimeError(f"the RPM Fusion {kind} package is not signed with its key")
+    nva = run(["rpm", "--dbpath", db, "-qp", "--qf", "%{NAME} %{VERSION} %{ARCH}", path])
+    if not check_package_identity(nva, kind, release):
+        raise RuntimeError(f"the RPM Fusion {kind} package is not rpmfusion-{kind}-release "
+                           f"for Fedora {release} (got {nva.strip()!r})")
+
+
+def enable_rpmfusion(release, run=common.run_cmd, verify=verify_release,
+                     parent=RPMFUSION_WORK_PARENT):
+    """Download both release packages, verify each, then install them.
+    Stops (RuntimeError) on the first failure; nothing is installed unless
+    both packages pass."""
+    try:
+        run(["dnf", "install", "-y", RPMFUSION_KEYS_PACKAGE])
+    except RuntimeError as exc:
+        raise RuntimeError(f"could not get the RPM Fusion keys.\n{exc}") from None
+    with tempfile.TemporaryDirectory(prefix="cos-config-rpmfusion-", dir=parent) as work:
+        paths = {}
+        for kind in RPMFUSION_KINDS:
+            paths[kind] = os.path.join(work, rpmfusion_file(kind, release))
+            try:
+                run(["curl", "-fsSL", "--proto", "=https", "--connect-timeout", "30",
+                     "--max-time", "300", "-o", paths[kind],
+                     RPMFUSION_URL.format(kind=kind, rel=release)])
+            except RuntimeError as exc:
+                raise RuntimeError(
+                    f"could not download the RPM Fusion packages.\n{exc}") from None
+        for kind in RPMFUSION_KINDS:
+            try:
+                verify(kind, paths[kind], release, work)
+            except (RuntimeError, OSError) as exc:
+                raise RuntimeError(
+                    f"the RPM Fusion packages could not be verified: {exc}") from None
+        run(["dnf", "install", "-y", *(paths[k] for k in RPMFUSION_KINDS)])
 
 
 # ---- helper entry point (root) ---------------------------------------------
@@ -141,6 +257,9 @@ def helper_main(argv):
     steps = plan(argv[1:], done)
     release = fedora_release() if "rpmfusion" in steps else None
     for step in steps:
-        for cmd in step_commands(step, release, is_installed):
-            common.run_cmd(cmd)
+        if step == "rpmfusion":
+            enable_rpmfusion(release)
+        else:
+            for cmd in step_commands(step, release, is_installed):
+                common.run_cmd(cmd)
         print(f"step {step}: done", flush=True)

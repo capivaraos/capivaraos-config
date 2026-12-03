@@ -34,10 +34,10 @@ def log(message):
     syslog.syslog(syslog.LOG_NOTICE, message)
 
 
-def run_cmd(argv, tail=15):
+def run_cmd(argv, tail=15, env=None):
     """Run *argv* (never through a shell); raise with its last output lines."""
     log("running " + " ".join(argv))
-    proc = subprocess.run(argv, capture_output=True, text=True)
+    proc = subprocess.run(argv, capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         output = (proc.stderr.strip() or proc.stdout.strip()).splitlines()
         raise RuntimeError(
